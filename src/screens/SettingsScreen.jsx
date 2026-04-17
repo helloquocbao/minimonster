@@ -59,9 +59,8 @@ export default function SettingsScreen({
   walletBusy, mintBusy, syncBusy, chainOk, walletMessage, analysisReason,
   onConnect, onSwitchNetwork, onRefreshContract, onMint, onSync,
   sfxEnabled, bgmEnabled, onToggleSfx, onToggleBgm,
-  presets, currentKey, onChoosePreset,
 }) {
-  const EXPECTED_CHAIN_ID = Number(import.meta.env.VITE_CHAIN_ID || 44787);
+  const EXPECTED_CHAIN_ID = Number(import.meta.env.VITE_CHAIN_ID || 11142220);
 
   return (
     <main className="max-w-3xl mx-auto px-6 pt-24 pb-32 mt-4 space-y-6">
@@ -162,42 +161,7 @@ export default function SettingsScreen({
         ) : null}
       </section>
 
-      {/* Demo Presets Card */}
-      <section className="bg-surface-container-lowest rounded-xl p-6 shadow-[0_8px_32px_0_rgba(45,47,49,0.03)] transition-colors duration-300 hover:bg-surface-bright">
-        <div className="flex items-center gap-3 mb-5">
-          <div className="p-2 bg-tertiary-container rounded-full text-on-tertiary-container flex items-center justify-center">
-            <span className="material-symbols-outlined">science</span>
-          </div>
-          <h3 className="font-headline text-xl font-bold tracking-[-0.02em] text-on-surface">Demo Presets</h3>
-        </div>
 
-        <p className="text-sm text-on-surface-variant mb-4 font-body">
-          {walletAddress
-            ? 'Presets are locked while using your real wallet.'
-            : 'Choose a demo wallet profile to preview monster evolution.'}
-        </p>
-
-        <div className="space-y-2">
-          {Object.entries(presets || {}).map(([key, preset]) => (
-            <button
-              key={key}
-              id={`preset-${key}`}
-              onClick={() => onChoosePreset(key)}
-              disabled={Boolean(walletAddress)}
-              className={`w-full flex justify-between items-center py-3 px-4 rounded-xl transition-colors font-body text-sm disabled:opacity-40 disabled:cursor-not-allowed ${
-                currentKey === key
-                  ? 'bg-gradient-to-r from-primary/10 to-primary-container/20 text-primary border border-primary/20'
-                  : 'bg-surface-container-low hover:bg-surface-container text-on-surface'
-              }`}
-            >
-              <span className="font-medium">{preset.label}</span>
-              {currentKey === key && (
-                <span className="material-symbols-outlined text-primary text-base">check_circle</span>
-              )}
-            </button>
-          ))}
-        </div>
-      </section>
 
       {/* Audio Card */}
       <section className="bg-surface-container-lowest rounded-xl p-6 shadow-[0_8px_32px_0_rgba(45,47,49,0.03)] transition-colors duration-300 hover:bg-surface-bright">

@@ -31,7 +31,10 @@ function StatBar({ icon, label, value, max, colorClass, bgClass }) {
   );
 }
 
-export default function ProfileScreen({ monster, stats, renderUrl, walletAddress, level, stage }) {
+export default function ProfileScreen({ 
+  monster, stats, renderUrl, canonicalRenderUrl, canonicalMetadataUrl, 
+  walletAddress, level, stage, contractAddress, hasMinted 
+}) {
   const traits = decodeTraits(monster?.traitFlags || 0);
   const mood = monster?.mood || 'Neutral';
   const monsterType = monster?.monsterType || 'Blue';
@@ -61,8 +64,11 @@ export default function ProfileScreen({ monster, stats, renderUrl, walletAddress
 
           {/* Info */}
           <div>
+            <div className={`inline-flex px-2 py-0.5 rounded-md text-[8px] font-label uppercase tracking-widest mb-1 ${hasMinted ? 'bg-primary/10 text-primary border border-primary/20' : 'bg-secondary/10 text-secondary border border-secondary/20'}`}>
+              {hasMinted ? 'On-chain NFT' : 'Spirit Companion'}
+            </div>
             <h2 className="font-headline font-bold text-3xl tracking-tight text-on-surface mb-1">
-              {walletAddress ? 'My Monster' : `${monsterType} Monster`}
+              {hasMinted ? 'MiniMonster' : 'Guardian Spirit'}
             </h2>
             <p className="font-body text-on-surface-variant text-sm mb-3">
               {monsterType} DNA • Stage {stage}
@@ -166,6 +172,66 @@ export default function ProfileScreen({ monster, stats, renderUrl, walletAddress
           </span>
         </div>
       </section>
+
+      {/* Digital Assets Section */}
+      {walletAddress && (
+        <section className="mt-8 bg-surface-container-lowest rounded-3xl p-6 border border-outline-variant/10">
+          <h3 className="font-headline font-bold text-xl text-on-surface tracking-tight mb-4 flex items-center gap-2">
+            <span className="material-symbols-outlined text-primary">token</span>
+            Digital Assets
+          </h3>
+          
+          <div className="space-y-4">
+            <div>
+              <p className="font-label text-xs uppercase tracking-[0.05em] text-on-surface-variant mb-2">Metadata URL</p>
+              <div className="flex items-center gap-2 bg-surface-container-low p-3 rounded-xl border border-outline-variant/5">
+                <p className="font-body text-xs text-on-surface truncate flex-grow">
+                  {canonicalMetadataUrl || 'Pending mint...'}
+                </p>
+                {canonicalMetadataUrl && (
+                  <a 
+                    href={canonicalMetadataUrl} 
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                    className="p-1 px-3 bg-primary/10 text-primary rounded-lg text-xs font-bold hover:bg-primary/20 transition-colors"
+                  >
+                    Open
+                  </a>
+                )}
+              </div>
+            </div>
+
+            <div>
+              <p className="font-label text-xs uppercase tracking-[0.05em] text-on-surface-variant mb-2">Image URL (SVG)</p>
+              <div className="flex items-center gap-2 bg-surface-container-low p-3 rounded-xl border border-outline-variant/5">
+                <p className="font-body text-xs text-on-surface truncate flex-grow">
+                  {canonicalRenderUrl || 'Pending mint...'}
+                </p>
+                {canonicalRenderUrl && (
+                  <a 
+                    href={canonicalRenderUrl} 
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                    className="p-1 px-3 bg-primary/10 text-primary rounded-lg text-xs font-bold hover:bg-primary/20 transition-colors"
+                  >
+                    View
+                  </a>
+                )}
+              </div>
+            </div>
+
+            <a 
+              href={`https://celo-sepolia.blockscout.com/address/${contractAddress}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full flex items-center justify-center gap-2 py-3 bg-surface-container-high text-on-surface rounded-xl font-label text-xs uppercase tracking-[0.05em] font-bold hover:bg-surface-container-highest transition-colors mt-2"
+            >
+              <span className="material-symbols-outlined text-sm">open_in_new</span>
+              View on Blockscout
+            </a>
+          </div>
+        </section>
+      )}
     </main>
   );
 }

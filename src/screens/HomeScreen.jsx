@@ -1,6 +1,7 @@
 import React from 'react';
 
 export default function HomeScreen({
+  canonicalRenderUrl,
   renderUrl,
   mood,
   level,
@@ -18,12 +19,23 @@ export default function HomeScreen({
   chainOk,
 }) {
   const canMint = walletAddress && contractAddress && !mintBusy && chainOk && hasMinted === false;
-  const canSync = walletAddress && contractAddress && !syncBusy && chainOk && activeTokenId;
+  const canSync = walletAddress && !syncBusy && chainOk;
 
   return (
     <main className="flex-grow flex flex-col items-center justify-center px-6 pt-24 pb-32 relative overflow-hidden">
       {/* Background Glow */}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-primary-container/20 rounded-full blur-[100px] -z-10 pointer-events-none" />
+
+      {/* Monster Name & Badge */}
+      <div className="text-center mb-6 relative">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container-high text-on-surface-variant text-[10px] font-label uppercase tracking-[0.1em] mb-3">
+          <span className={`w-2 h-2 rounded-full ${hasMinted ? 'bg-primary' : 'bg-secondary'} animate-pulse`} />
+          {hasMinted ? `Token #${activeTokenId}` : 'Spirit Companion'}
+        </div>
+        <h2 className="font-headline text-4xl font-black text-on-surface tracking-tighter">
+          {hasMinted ? 'MiniMonster NFT' : 'Guardian Spirit'}
+        </h2>
+      </div>
 
       {/* Status badge */}
       <div className="mb-4 flex items-center gap-2">
@@ -33,7 +45,7 @@ export default function HomeScreen({
           </span>
         ) : (
           <>
-            <span className="bg-gradient-to-r from-primary to-primary-container text-on-primary rounded-full px-4 py-1.5 text-xs font-label uppercase tracking-[0.05em] font-bold">
+            <span className={`rounded-full px-4 py-1.5 text-xs font-label uppercase tracking-[0.05em] font-bold ${hasMinted ? 'bg-gradient-to-r from-primary to-primary-container text-on-primary' : 'bg-secondary-container text-on-secondary-container'}`}>
               Lv.{level}
             </span>
             <span className="bg-surface-container-high text-on-surface-variant rounded-full px-4 py-1.5 text-xs font-label uppercase tracking-[0.05em]">
@@ -49,12 +61,11 @@ export default function HomeScreen({
         <div className="absolute bottom-4 w-48 h-10 bg-surface-container-highest rounded-[100%] opacity-40 blur-md" />
 
         {/* Pet Character Image */}
-        {renderUrl ? (
+        {canonicalRenderUrl ? (
           <img
-            src={`${renderUrl}?t=${Date.now()}`}
+            src={`${canonicalRenderUrl}${canonicalRenderUrl.includes('?') ? '&' : '?'}t=${Date.now()}`}
             alt="MiniMonster"
-            className="relative z-10 w-56 h-56 object-contain animate-bounce-slow"
-            style={{ filter: 'drop-shadow(0 16px 24px rgba(136,0,222,0.18))' }}
+            className="w-full h-full object-contain relative z-10 drop-shadow-[0_20px_50px_rgba(0,0,0,0.3)] animate-float"
           />
         ) : (
           <div className="relative z-10 w-56 h-56 flex items-center justify-center">

@@ -12,28 +12,11 @@ import SettingsScreen from './screens/SettingsScreen';
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8787';
 const CONTRACT_ADDRESS = import.meta.env.VITE_CONTRACT_ADDRESS || '';
 const ENABLE_MINIPAY = import.meta.env.VITE_ENABLE_MINIPAY !== 'false';
-const EXPECTED_CHAIN_ID = Number(import.meta.env.VITE_CHAIN_ID || 44787);
+const EXPECTED_CHAIN_ID = Number(import.meta.env.VITE_CHAIN_ID || 11142220);
 const EXPECTED_CHAIN_HEX = `0x${EXPECTED_CHAIN_ID.toString(16)}`;
 const PREVIEW_TOKEN_ID = 12;
 
-// ─── Fallback presets ──────────────────────────────────────────────────────────
-const FALLBACK_PRESETS = {
-  casual: {
-    label: 'Casual Sender',
-    wallet: '0xCasualWallet',
-    stats: { txCount: 8, totalVolume: 72, transferCount: 6, defiCount: 1, rewardCount: 1, activeDays: 3 },
-  },
-  trader: {
-    label: 'DeFi Degen',
-    wallet: '0xDefiWallet',
-    stats: { txCount: 34, totalVolume: 860, transferCount: 8, defiCount: 21, rewardCount: 5, activeDays: 12 },
-  },
-  whale: {
-    label: 'Power User',
-    wallet: '0xPowerWallet',
-    stats: { txCount: 58, totalVolume: 2350, transferCount: 24, defiCount: 20, rewardCount: 14, activeDays: 18 },
-  },
-};
+const INITIAL_ZERO_STATS = { txCount: 0 , totalVolume: 0, transferCount: 0, defiCount: 0, rewardCount: 0, activeDays: 0 };
 
 // ─── ABI ───────────────────────────────────────────────────────────────────────
 const miniMonsterAbi = [
@@ -106,9 +89,7 @@ function App() {
   const [activeTab, setActiveTab] = useState('home');
 
   // Core state
-  const [presets, setPresets] = useState(FALLBACK_PRESETS);
-  const [currentKey, setCurrentKey] = useState('casual');
-  const [stats, setStats] = useState(FALLBACK_PRESETS.casual.stats);
+  const [stats, setStats] = useState(INITIAL_ZERO_STATS);
   const [monster, setMonster] = useState(null);
   const [renderUrl, setRenderUrl] = useState('');
   const [loading, setLoading] = useState(false);
@@ -135,30 +116,11 @@ function App() {
 
   // ─── Bootstrap ──────────────────────────────────────────────────────────────
   useEffect(() => {
-    let mounted = true;
-    async function bootstrap() {
-      try {
-        const res = await fetch(`${API_BASE_URL}/presets`);
-        if (!res.ok) throw new Error('Cannot load presets from backend');
-        const data = await res.json();
-        if (!mounted) return;
-        setPresets(data);
-        setCurrentKey('casual');
-        setStats(data.casual?.stats || FALLBACK_PRESETS.casual.stats);
-      } catch {
-        if (!mounted) return;
-        setPresets(FALLBACK_PRESETS);
-        setStats(FALLBACK_PRESETS.casual.stats);
-      }
-    }
-
     const provider = getInjectedProvider();
     setIsMiniPay(Boolean(provider?.isMiniPay));
-    bootstrap();
-    return () => { mounted = false; };
   }, []);
 
-  useEffect(() => { syncPreview(); }, [currentKey, walletAddress, activeTokenId]); // eslint-disable-line
+  useEffect(() => { syncPreview(); }, [walletAddress, activeTokenId]); // eslint-disable-line
 
   useEffect(() => {
     const provider = getInjectedProvider();
@@ -191,8 +153,8 @@ function App() {
     setLoading(true);
     setError('');
     try {
-      const tokenIdForPreview = activeTokenId || PREVIEW_TOKEN_ID;
-      const body = walletAddress ? { wallet: walletAddress } : { preset: currentKey, stats };
+      const tokenIdForPreview = Number(activeTokenId || PREVIEW_TOKEN_ID);
+      const body = { wallet: walletAddress };
 
       const res = await fetch(`${API_BASE_URL}/sync-preview/${tokenIdForPreview}`, {
         method: 'POST',
@@ -201,23 +163,12 @@ function App() {
       });
       if (!res.ok) throw new Error('Backend sync preview error');
       const data = await res.json();
+
       setRenderUrl(data.renderUrl);
       setMonster(data.monster);
       if (data.stats) setStats(data.stats);
-      setAnalysisSource(data.source || 'preset');
+      setAnalysisSource(data.source || 'initial');
       setAnalysisReason(data.fallbackReason || '');
-
-      const analyzeRes = await fetch(`${API_BASE_URL}/analyze-wallet`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      if (!analyzeRes.ok) throw new Error('Backend analyze error');
-      const analyzeData = await analyzeRes.json();
-      setMonster(analyzeData.monster);
-      if (analyzeData.stats) setStats(analyzeData.stats);
-      setAnalysisSource(analyzeData.source || data.source || 'preset');
-      setAnalysisReason(analyzeData.fallbackReason || data.fallbackReason || '');
     } catch (err) {
       setError(err.message || 'Cannot connect to backend');
     } finally {
@@ -344,14 +295,11 @@ function App() {
     }
   }
 
-  const choosePreset = (key) => {
-    setCurrentKey(key);
-    setStats(JSON.parse(JSON.stringify(presets[key].stats)));
-    setAnalysisSource('preset');
-    setAnalysisReason('');
-  };
+  const choosePreset = (key) => {};
 
-  // ─── Derived ─────────────────────────────────────────────────────────────────
+  const canonicalRenderUrl = activeTokenId ? `${API_BASE_URL}/render/${activeTokenId}` : renderUrl;
+  const canonicalMetadataUrl = activeTokenId ? `${API_BASE_URL}/metadata/${activeTokenId}` : '';
+
   const mood = monster?.mood || 'Loading';
   const level = monster?.level || 1;
   const stage = monster?.stage || 1;
@@ -365,7 +313,19 @@ function App() {
       : 'Preset demo';
 
   // ─── Render ──────────────────────────────────────────────────────────────────
-  const commonProps = { monster, stats, renderUrl, walletAddress, level, stage, mood };
+  const commonProps = {
+    monster,
+    stats,
+    renderUrl,
+    canonicalRenderUrl,
+    canonicalMetadataUrl,
+    walletAddress,
+    level,
+    stage,
+    mood,
+    hasMinted,
+    contractAddress: CONTRACT_ADDRESS,
+  };
 
   return (
     <div className="min-h-screen bg-background text-on-background font-body relative flex flex-col">
@@ -430,9 +390,6 @@ function App() {
           bgmEnabled={bgmEnabled}
           onToggleSfx={() => setSfxEnabled((v) => !v)}
           onToggleBgm={() => setBgmEnabled((v) => !v)}
-          presets={presets}
-          currentKey={currentKey}
-          onChoosePreset={choosePreset}
         />
       )}
 
