@@ -173,6 +173,8 @@ function App() {
   const [activeTokenId, setActiveTokenId] = useState(0);
   const [mintBusy, setMintBusy] = useState(false);
   const [syncBusy, setSyncBusy] = useState(false);
+  const [analysisSource, setAnalysisSource] = useState('preset');
+  const [analysisReason, setAnalysisReason] = useState('');
 
   useEffect(() => {
     let mounted = true;
@@ -203,9 +205,9 @@ function App() {
   }, []);
 
   useEffect(() => {
-    syncPreview(stats);
+    syncPreview();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stats, currentKey, walletAddress, activeTokenId]);
+  }, [currentKey, walletAddress, activeTokenId]);
 
   useEffect(() => {
     const provider = getInjectedProvider();
@@ -242,29 +244,39 @@ function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [walletAddress, walletChainId]);
 
-  async function syncPreview(nextStats) {
+  async function syncPreview() {
     setLoading(true);
     setError('');
     try {
       const tokenIdForPreview = activeTokenId || PREVIEW_TOKEN_ID;
+      const body = walletAddress
+        ? { wallet: walletAddress }
+        : { preset: currentKey, stats };
+
       const res = await fetch(`${API_BASE_URL}/sync-preview/${tokenIdForPreview}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ preset: currentKey, stats: nextStats }),
+        body: JSON.stringify(body),
       });
       if (!res.ok) throw new Error('Backend sync preview lỗi');
       const data = await res.json();
       setRenderUrl(data.renderUrl);
       setMonster(data.monster);
+      if (data.stats) setStats(data.stats);
+      setAnalysisSource(data.source || 'preset');
+      setAnalysisReason(data.fallbackReason || '');
 
       const analyzeRes = await fetch(`${API_BASE_URL}/analyze-wallet`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ preset: currentKey, stats: nextStats, wallet: walletAddress || undefined }),
+        body: JSON.stringify(body),
       });
       if (!analyzeRes.ok) throw new Error('Backend analyze lỗi');
       const analyzeData = await analyzeRes.json();
       setMonster(analyzeData.monster);
+      if (analyzeData.stats) setStats(analyzeData.stats);
+      setAnalysisSource(analyzeData.source || data.source || 'preset');
+      setAnalysisReason(analyzeData.fallbackReason || data.fallbackReason || '');
     } catch (err) {
       setError(err.message || 'Không kết nối được backend');
     } finally {
@@ -384,6 +396,7 @@ function App() {
 
       setWalletMessage(`Đã gửi tx mint: ${hash}`);
       await refreshContractState(walletAddress);
+      await syncPreview();
     } catch (err) {
       setWalletMessage(err?.shortMessage || err?.message || 'Mint thất bại.');
     } finally {
@@ -411,7 +424,7 @@ function App() {
       const res = await fetch(`${API_BASE_URL}/prepare-sync/${activeTokenId}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ preset: currentKey, stats }),
+        body: JSON.stringify({ wallet: walletAddress }),
       });
       if (!res.ok) throw new Error('Backend chưa chuẩn bị được signed payload');
       const data = await res.json();
@@ -428,6 +441,9 @@ function App() {
       setWalletMessage(`Đã gửi tx sync: ${hash}`);
       setRenderUrl(data.renderUrl);
       setMonster(data.monster);
+      if (data.stats) setStats(data.stats);
+      setAnalysisSource(data.source || 'wallet');
+      setAnalysisReason(data.fallbackReason || '');
       await refreshContractState(walletAddress);
     } catch (err) {
       setWalletMessage(err?.shortMessage || err?.message || 'Sync on-chain thất bại.');
@@ -439,6 +455,8 @@ function App() {
   const choosePreset = (key) => {
     setCurrentKey(key);
     setStats(JSON.parse(JSON.stringify(presets[key].stats)));
+    setAnalysisSource('preset');
+    setAnalysisReason('');
   };
 
   const mutate = (kind) => {
@@ -452,6 +470,8 @@ function App() {
       if (kind === 'reward') next.rewardCount += 1;
       return next;
     });
+      setAnalysisSource('manual');
+      setAnalysisReason('');
   };
 
   const dominantType = useMemo(() => toUiType(monster?.monsterType), [monster]);
@@ -462,6 +482,16 @@ function App() {
   const evolution = evolutionFromStage(stage, monster?.monsterType || 'Blue');
   const summary = `Level ${level} · ${mood} mood · ${monster?.monsterType || 'Blue'} dominant wallet DNA`;
   const chainOk = walletChainId?.toLowerCase() === EXPECTED_CHAIN_HEX.toLowerCase();
+  const sourceLabel =
+    analysisSource === 'blockscout'
+      ? 'Live wallet activity'
+      : analysisSource === 'fallback-preset'
+        ? 'Fallback preset'
+        : analysisSource === 'provided-stats'
+          ? 'Provided stats'
+          : analysisSource === 'manual'
+            ? 'Manual demo edits'
+            : 'Preset demo';
 
   return (
     <div className="mobile-app">
@@ -469,7 +499,7 @@ function App() {
         <div>
           <p className="eyebrow">MiniPay x Celo</p>
           <h1>MiniMonster</h1>
-          <p className="muted subtitle">Mini app MVP: public mint + signed sync + Celo Sepolia config.</p>
+          <p className="muted subtitle">Mini app MVP: wallet-based monster evolution on Celo Sepolia.</p>
         </div>
         <div className="status-pill">{loading ? 'Syncing…' : `${mood} · Lv.${level}`}</div>
       </header>
@@ -491,6 +521,7 @@ function App() {
           <div className="stat-row"><span>Contract</span><strong>{CONTRACT_ADDRESS ? formatAddress(CONTRACT_ADDRESS) : 'Chưa set env'}</strong></div>
           <div className="stat-row"><span>Mint status</span><strong>{hasMinted == null ? '--' : hasMinted ? 'Minted' : 'Not minted'}</strong></div>
           <div className="stat-row"><span>Active token</span><strong>{activeTokenId || '--'}</strong></div>
+          <div className="stat-row"><span>Analysis source</span><strong>{sourceLabel}</strong></div>
         </div>
 
         <div className="actions wallet-actions">
@@ -509,15 +540,16 @@ function App() {
         </div>
 
         <p className="helper-text">
-          Flow hiện tại: user mint public 1 lần / ví, backend chuẩn bị signed payload, frontend submit `syncMonsterWithSignature(...)`.
+          Nếu đã connect ví, backend sẽ ưu tiên lấy activity thật của ví đó qua Celo Sepolia explorer; không lấy được mới fallback sang preset demo.
         </p>
+        {analysisReason ? <p className="muted wallet-message">Fallback reason: {analysisReason}</p> : null}
         {walletMessage ? <p className="muted wallet-message">{walletMessage}</p> : null}
       </section>
 
       <section className="monster-card card">
         <div>
           <p className="eyebrow">On-chain companion</p>
-          <h2>{presets[currentKey]?.label || 'MiniMonster'} Monster</h2>
+          <h2>{walletAddress ? 'Connected Wallet Monster' : presets[currentKey]?.label || 'MiniMonster'} Monster</h2>
           <p className="muted">{summary}</p>
           {error ? <p className="error-text">{error}</p> : null}
           {nextTokenId ? <p className="muted helper-text">Next token id on contract: #{nextTokenId}</p> : null}
@@ -536,20 +568,23 @@ function App() {
               key={key}
               className={`preset-btn ${currentKey === key ? 'active' : ''}`}
               onClick={() => choosePreset(key)}
+              disabled={Boolean(walletAddress)}
             >
               {preset.label}
             </button>
           ))}
         </div>
+        {walletAddress ? <p className="helper-text">Đang dùng activity thật từ ví đã connect, nên preset demo tạm khóa.</p> : null}
       </section>
 
       <section className="card section-card">
         <h3>Thêm hoạt động</h3>
         <div className="actions mobile-actions">
-          <button className="ghost" onClick={() => mutate('transfer')}>Transfer</button>
-          <button className="ghost" onClick={() => mutate('defi')}>DeFi</button>
-          <button className="ghost" onClick={() => mutate('reward')}>Reward</button>
+          <button className="ghost" onClick={() => mutate('transfer')} disabled={Boolean(walletAddress)}>Transfer</button>
+          <button className="ghost" onClick={() => mutate('defi')} disabled={Boolean(walletAddress)}>DeFi</button>
+          <button className="ghost" onClick={() => mutate('reward')} disabled={Boolean(walletAddress)}>Reward</button>
         </div>
+        {walletAddress ? <p className="helper-text">Manual demo edits bị khóa khi đang phân tích ví thật.</p> : null}
       </section>
 
       <section className="stats-grid">
@@ -558,7 +593,7 @@ function App() {
           <div className="stats">
             {[
               ['Tx count', stats.txCount],
-              ['Total volume', `$${stats.totalVolume}`],
+              ['Total volume', `${stats.totalVolume} CELO`],
               ['Transfer', stats.transferCount],
               ['DeFi / Trade', stats.defiCount],
               ['Reward / Other', stats.rewardCount],
