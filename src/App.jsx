@@ -324,9 +324,35 @@ function App() {
   }
 
   const choosePreset = (key) => {};
+  
+  // ─── Image Logic (FE Public Assets) ──────────────────────────────────────────
+  const walletAddressStr = walletAddress || '0x0';
+  const lastChar = walletAddressStr.slice(-1).toLowerCase();
+  const isEvenWallet = !isNaN(parseInt(lastChar, 16)) ? (parseInt(lastChar, 16) % 2 === 0) : true;
+  const character = isEvenWallet ? 'bear' : 'bull';
+  
+  const currentStage = monster?.stage || 1;
+  let stageSuffix = currentStage.toString();
+  if (currentStage >= 3) {
+    let colorId = 1;
+    if (monster?.monsterType === 'Purple') colorId = 2;
+    if (monster?.monsterType === 'Gold') colorId = 3;
+    stageSuffix = `3_${colorId}`;
+  }
 
-  const canonicalRenderUrl = activeTokenId ? `${API_BASE_URL}/render/${activeTokenId}` : renderUrl;
-  const canonicalMetadataUrl = activeTokenId ? `${API_BASE_URL}/metadata/${activeTokenId}` : '';
+  const imageRelPath = `/${character}-stage-${stageSuffix}.png`;
+  const imageAbsUrl = `${window.location.origin}${imageRelPath}`;
+
+  const canonicalRenderUrl = activeTokenId 
+    ? `${API_BASE_URL}/render/${activeTokenId}` 
+    : renderUrl || (walletAddress ? `${API_BASE_URL}/render-wallet/${walletAddress}` : '');
+
+  // The actual image reference the user wants to point to (PNG from FE)
+  const canonicalImageUrl = imageAbsUrl;
+
+  const canonicalMetadataUrl = activeTokenId 
+    ? `${API_BASE_URL}/metadata/${activeTokenId}` 
+    : (walletAddress ? `${API_BASE_URL}/metadata-wallet/${walletAddress}` : '');
 
   const mood = monster?.mood || 'Loading';
   const level = monster?.level || 1;
@@ -346,11 +372,15 @@ function App() {
     stats,
     renderUrl,
     canonicalRenderUrl,
+    canonicalImageUrl,
     canonicalMetadataUrl,
     walletAddress,
     level,
     stage,
     mood,
+    character,
+    stageSuffix,
+    imageLocalUrl: imageRelPath,
     hasMinted,
     contractAddress: CONTRACT_ADDRESS,
   };

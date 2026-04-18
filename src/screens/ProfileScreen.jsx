@@ -32,35 +32,15 @@ function StatBar({ icon, label, value, max, colorClass, bgClass }) {
 }
 
 export default function ProfileScreen({ 
-  monster, stats, renderUrl, canonicalRenderUrl, canonicalMetadataUrl, 
-  walletAddress, level, stage, contractAddress, hasMinted 
+  monster, stats, renderUrl, canonicalRenderUrl, canonicalImageUrl, canonicalMetadataUrl, 
+  walletAddress, level, stage, contractAddress, hasMinted,
+  character, stageSuffix, imageLocalUrl // Props from App
 }) {
   const traits = decodeTraits(monster?.traitFlags || 0);
   const mood = monster?.mood || 'Neutral';
   const monsterType = monster?.monsterType || 'Blue';
-
-  // Map stats to profile stat bars
-  const activeDays = stats?.activeDays ?? 0;
   const txCount = stats?.txCount ?? 0;
-  const rewardCount = stats?.rewardCount ?? 0;
-  const mintProgress = Math.min(100, Math.round((txCount / 40) * 100)); // 40 txs for Stage 3
-
-  const walletAddressStr = walletAddress || '0x0';
-  const lastChar = walletAddressStr.slice(-1).toLowerCase();
-  const isEvenWallet = !isNaN(parseInt(lastChar, 16)) ? (parseInt(lastChar, 16) % 2 === 0) : true;
-  const character = isEvenWallet ? 'bear' : 'bull';
-
-  const currentStage = stage || 1;
-  let stageSuffix = currentStage.toString();
-  
-  if (currentStage >= 3) {
-    let colorId = 1; // Blue / Nhẹ nhàng
-    if (monster?.monsterType === 'Purple') colorId = 2; // Dark
-    if (monster?.monsterType === 'Gold') colorId = 3;   // Sặc sỡ
-    stageSuffix = `3_${colorId}`;
-  }
-
-  const imageLocalUrl = `/${character}-stage-${stageSuffix}.png`;
+  const mintProgress = Math.min(100, Math.round((txCount / 40) * 100));
 
   return (
     <main className="flex-grow pt-24 pb-32 px-6 max-w-md mx-auto w-full">
@@ -97,7 +77,7 @@ export default function ProfileScreen({
               {hasMinted ? 'On-chain NFT' : 'Spirit Companion'}
             </div>
             <h2 className="font-headline font-bold text-3xl tracking-tight text-on-surface mb-1">
-              {hasMinted ? 'MiniMonster' : 'Guardian Spirit'}
+              {hasMinted ? 'MiniMonster' : (walletAddress ? `${walletAddress.slice(0, 6)}...${walletAddress.slice(-4)}` : 'Guardian Spirit')}
             </h2>
             <p className="font-body text-on-surface-variant text-sm mb-3">
               {monsterType} DNA • Stage {stage}
@@ -142,7 +122,7 @@ export default function ProfileScreen({
         <StatBar
           icon="local_fire_department"
           label="Tx Streak (Days)"
-          value={activeDays}
+          value={stats?.activeDays ?? 0}
           max={30}
           colorClass="text-secondary"
           bgClass="bg-gradient-to-r from-secondary to-secondary-fixed shadow-[0_0_10px_rgba(38,230,255,0.4)]"
@@ -190,23 +170,19 @@ export default function ProfileScreen({
           <span className="px-4 py-2 rounded-full text-sm font-label uppercase tracking-[0.05em] bg-surface-container-high text-on-surface-variant">
             {monsterType.toUpperCase()} DNA
           </span>
-        </div>
-      </section>
+        {/* Digital Assets Section */}
+        {walletAddress && (
+          <div className="w-full mt-4 bg-surface-container-high rounded-3xl p-6 mb-20 border border-outline-variant/10">
+            <h3 className="font-title text-sm border-b border-outline-variant/10 pb-4 mb-4 flex items-center gap-2">
+              <span className="w-1.5 h-1.5 rounded-full bg-primary" />
+              Digital Assets
+            </h3>
 
-      {/* Digital Assets Section */}
-      {walletAddress && (
-        <section className="mt-8 bg-surface-container-lowest rounded-3xl p-6 border border-outline-variant/10">
-          <h3 className="font-headline font-bold text-xl text-on-surface tracking-tight mb-4 flex items-center gap-2">
-            <span className="material-symbols-outlined text-primary">token</span>
-            Digital Assets
-          </h3>
-          
-          <div className="space-y-4">
-            <div>
-              <p className="font-label text-xs uppercase tracking-[0.05em] text-on-surface-variant mb-2">Metadata URL</p>
+            <div className="mb-6">
+              <p className="font-label text-xs uppercase tracking-[0.05em] text-on-surface-variant mb-2">Metadata URL (JSON)</p>
               <div className="flex items-center gap-2 bg-surface-container-low p-3 rounded-xl border border-outline-variant/5">
                 <p className="font-body text-xs text-on-surface truncate flex-grow">
-                  {canonicalMetadataUrl || 'Pending mint...'}
+                  {canonicalMetadataUrl || 'Syncing metadata...'}
                 </p>
                 {canonicalMetadataUrl && (
                   <a 
@@ -222,14 +198,14 @@ export default function ProfileScreen({
             </div>
 
             <div>
-              <p className="font-label text-xs uppercase tracking-[0.05em] text-on-surface-variant mb-2">Image URL (SVG)</p>
+              <p className="font-label text-xs uppercase tracking-[0.05em] text-on-surface-variant mb-2">Image URL (Asset)</p>
               <div className="flex items-center gap-2 bg-surface-container-low p-3 rounded-xl border border-outline-variant/5">
                 <p className="font-body text-xs text-on-surface truncate flex-grow">
-                  {canonicalRenderUrl || 'Pending mint...'}
+                  {canonicalImageUrl || 'Syncing image...'}
                 </p>
-                {canonicalRenderUrl && (
+                {canonicalImageUrl && (
                   <a 
-                    href={canonicalRenderUrl} 
+                    href={canonicalImageUrl} 
                     target="_blank" 
                     rel="noopener noreferrer"
                     className="p-1 px-3 bg-primary/10 text-primary rounded-lg text-xs font-bold hover:bg-primary/20 transition-colors"
@@ -241,17 +217,21 @@ export default function ProfileScreen({
             </div>
 
             <a 
-              href={`https://celo-sepolia.blockscout.com/address/${contractAddress}`}
-              target="_blank"
+              href={stage >= 3 ? `https://celo-sepolia.blockscout.com/address/${contractAddress}` : '#'}
+              target={stage >= 3 ? "_blank" : "_self"}
               rel="noopener noreferrer"
-              className="w-full flex items-center justify-center gap-2 py-3 bg-surface-container-high text-on-surface rounded-xl font-label text-xs uppercase tracking-[0.05em] font-bold hover:bg-surface-container-highest transition-colors mt-2"
+              onClick={(e) => stage < 3 && e.preventDefault()}
+              className={`w-full flex items-center justify-center gap-2 py-3 bg-surface-container-low text-on-surface rounded-xl font-label text-xs uppercase tracking-[0.05em] font-bold transition-all mt-6
+                ${stage < 3 ? 'opacity-40 cursor-not-allowed grayscale' : 'hover:bg-surface-container-highest'}`}
+              title={stage < 3 ? "Unlock Stage 3 to view on blockchain" : "View on Blockscout"}
             >
-              <span className="material-symbols-outlined text-sm">open_in_new</span>
-              View on Blockscout
+              <span className="material-symbols-outlined text-sm">{stage >= 3 ? 'open_in_new' : 'lock'}</span>
+              {stage >= 3 ? 'View on Blockscout' : 'Blockchain Link (Locked)'}
             </a>
           </div>
-        </section>
-      )}
+        )}
+        </div>
+      </section>
     </main>
   );
 }

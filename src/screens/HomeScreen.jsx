@@ -1,24 +1,11 @@
 import React, { useState } from 'react';
 
-export default function HomeScreen({
-  canonicalRenderUrl,
-  renderUrl,
-  mood,
-  level,
-  loading,
-  hasMinted,
-  walletAddress,
-  activeTokenId,
-  mintBusy,
-  syncBusy,
-  onSync,
-  onMint,
-  onClaim,
-  isMiniPay,
-  contractAddress,
-  chainOk,
-  stage,
-  monster,
+export default function HomeScreen({ 
+  monster, stats, walletAddress, hasMinted, activeTokenId, 
+  loading, mintBusy, syncBusy, isMiniPay, contractAddress, 
+  onSync, onMint, onClaim, chainOk,
+  character, stageSuffix, imageLocalUrl, canonicalRenderUrl,
+  level, mood // Re-added missing props
 }) {
   const canMint = walletAddress && contractAddress && !mintBusy && chainOk && hasMinted === false;
   const canSync = walletAddress && !syncBusy && chainOk;
@@ -26,23 +13,7 @@ export default function HomeScreen({
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isVariantInfoOpen, setIsVariantInfoOpen] = useState(false);
 
-  const walletAddressStr = walletAddress || '0x0';
-  const lastChar = walletAddressStr.slice(-1).toLowerCase();
-  const isEvenWallet = !isNaN(parseInt(lastChar, 16)) ? (parseInt(lastChar, 16) % 2 === 0) : true;
-  const character = isEvenWallet ? 'bear' : 'bull';
-
-  const currentStage = stage || 1;
-  let stageSuffix = currentStage.toString();
-  
-  if (currentStage >= 3) {
-    let colorId = 1; // Nhẹ nhàng (Blue mặc định)
-    if (monster?.monsterType === 'Purple') colorId = 2; // Tối
-    if (monster?.monsterType === 'Gold') colorId = 3;   // Sặc sỡ
-    stageSuffix = `3_${colorId}`;
-  }
-
-  const imageLocalUrl = `/${character}-stage-${stageSuffix}.png`;
-
+  const currentStage = stageSuffix.startsWith('3') ? 3 : Number(stageSuffix);
   const isMintReady = currentStage >= 3;
 
   return (
