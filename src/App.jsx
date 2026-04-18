@@ -112,7 +112,35 @@ function App() {
 
   // Audio preferences
   const [sfxEnabled, setSfxEnabled] = useState(true);
-  const [bgmEnabled, setBgmEnabled] = useState(false);
+  const [bgmEnabled, setBgmEnabled] = useState(true); // Default to ON
+  const bgmRef = React.useRef(null);
+
+  // Background Music logic
+  useEffect(() => {
+    if (!bgmRef.current) {
+      bgmRef.current = new Audio('/audio/bgm.mp3');
+      bgmRef.current.loop = true;
+      bgmRef.current.volume = 0.4;
+    }
+    
+    if (bgmEnabled) {
+      const playPromise = bgmRef.current.play();
+      if (playPromise !== undefined) {
+        playPromise.catch(e => {
+          console.log('Autoplay blocked. Waiting for first interaction...', e);
+          const playOnInteract = () => {
+            if (bgmEnabled && bgmRef.current) bgmRef.current.play().catch(err => console.log(err));
+            document.removeEventListener('click', playOnInteract);
+            document.removeEventListener('touchstart', playOnInteract);
+          };
+          document.addEventListener('click', playOnInteract);
+          document.addEventListener('touchstart', playOnInteract);
+        });
+      }
+    } else {
+      bgmRef.current.pause();
+    }
+  }, [bgmEnabled]);
 
   // ─── Bootstrap ──────────────────────────────────────────────────────────────
   useEffect(() => {

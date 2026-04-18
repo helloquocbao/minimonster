@@ -77,9 +77,14 @@ export default {
           '0%, 100%': { transform: 'translateY(0)' },
           '50%': { transform: 'translateY(-12px)' },
         },
+        float: {
+          '0%, 100%': { transform: 'translateY(0) scale(1)' },
+          '50%': { transform: 'translateY(-15px) scale(1.04)' },
+        },
       },
       animation: {
         'bounce-slow': 'bounce4s 4s ease-in-out infinite',
+        'float': 'float 5s ease-in-out infinite',
       },
     },
   },

@@ -49,8 +49,17 @@ export default function HomeScreen({
       {/* Background Glow */}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-primary-container/20 rounded-full blur-[100px] -z-10 pointer-events-none" />
 
-      {/* Spacer to push content down slightly if needed */}
-      <div className="flex-none h-4"></div>
+      {/* Dynamic Tagline Above Image */}
+      <div className="text-center z-20 mt-2 mb-2">
+        <h2 className="font-headline font-black text-2xl tracking-tight text-on-surface uppercase bg-clip-text text-transparent bg-gradient-to-r from-[#8800de] to-[#c683ff]">
+          {hasMinted ? "Eternal Companion" : isMintReady ? "Awakened Spirit" : currentStage === 2 ? "Growing Stronger" : "Nascent Crystal"}
+        </h2>
+        <p className="font-label text-[10px] uppercase tracking-[0.15em] text-on-surface-variant font-bold mt-1">
+          {hasMinted ? "Secured on-chain" : isMintReady ? "Ready to be minted" : "Powered by wallet activity"}
+        </p>
+      </div>
+
+      {/* Spacer removed as text takes space */}
 
       {/* Monster Stage (Glass Pedestal) */}
       <div className="relative flex-1 w-full flex items-center justify-center my-4 min-h-0 max-h-[50vh]">
@@ -100,14 +109,13 @@ export default function HomeScreen({
           </span>
         </div>
 
-        {/* Feed / Mint (Primary — elevated) */}
         <div className="flex flex-col items-center gap-2 mb-4">
           <button
             id="btn-mint"
             onClick={() => {
               if (hasMinted) return;
               if (!isMintReady) {
-                alert("Bạn cần thu thập thêm giao dịch để tiến hoá lên Stage 3 mới có thể Mint NFT!");
+                alert("You need to gather more transactions to reach Stage 3 before you can mint your NFT!");
                 return;
               }
               if (canMint && !mintBusy) onMint();

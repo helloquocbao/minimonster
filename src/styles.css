@@ -15,7 +15,7 @@
     font-family: 'Space Grotesk', sans-serif;
     background-color: #f6f6f8;
     color: #2d2f31;
-    min-height: max(884px, 100dvh);
+    min-height: 100dvh;
     -webkit-font-smoothing: antialiased;
   }
 
@@ -36,5 +36,17 @@
   }
   .toggle-checkbox:checked + .toggle-label {
     background-color: #8800de;
+  }
+  .animate-float {
+    animation: float 5s ease-in-out infinite;
+  }
+}
+
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-15px) scale(1.04);
   }
 }
