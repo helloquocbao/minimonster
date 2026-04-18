@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 
 export default function HomeScreen({
   canonicalRenderUrl,
@@ -17,55 +17,61 @@ export default function HomeScreen({
   isMiniPay,
   contractAddress,
   chainOk,
+  stage,
 }) {
   const canMint = walletAddress && contractAddress && !mintBusy && chainOk && hasMinted === false;
   const canSync = walletAddress && !syncBusy && chainOk;
 
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isVariantInfoOpen, setIsVariantInfoOpen] = useState(false);
+
+  const walletAddressStr = walletAddress || '0x0';
+  const lastChar = walletAddressStr.slice(-1).toLowerCase();
+  const isEvenWallet = !isNaN(parseInt(lastChar, 16)) ? (parseInt(lastChar, 16) % 2 === 0) : true;
+  const character = isEvenWallet ? 'bear' : 'bull';
+
+  const currentStage = stage || 1;
+  let stageSuffix = currentStage.toString();
+  
+  if (currentStage >= 3) {
+    let colorId = 1; // Nhẹ nhàng (Blue mặc định)
+    if (monster?.monsterType === 'Purple') colorId = 2; // Tối
+    if (monster?.monsterType === 'Gold') colorId = 3;   // Sặc sỡ
+    stageSuffix = `3_${colorId}`;
+  }
+
+  const imageLocalUrl = `/${character}-stage-${stageSuffix}.png`;
+
+  const isMintReady = currentStage >= 3;
+
   return (
-    <main className="flex-grow flex flex-col items-center justify-center px-6 pt-24 pb-32 relative overflow-hidden">
+    <main className="h-[100dvh] w-full flex flex-col items-center justify-between px-6 pt-24 pb-24 relative overflow-hidden">
       {/* Background Glow */}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-primary-container/20 rounded-full blur-[100px] -z-10 pointer-events-none" />
 
-      {/* Monster Name & Badge */}
-      <div className="text-center mb-6 relative">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container-high text-on-surface-variant text-[10px] font-label uppercase tracking-[0.1em] mb-3">
-          <span className={`w-2 h-2 rounded-full ${hasMinted ? 'bg-primary' : 'bg-secondary'} animate-pulse`} />
-          {hasMinted ? `Token #${activeTokenId}` : 'Spirit Companion'}
-        </div>
-        <h2 className="font-headline text-4xl font-black text-on-surface tracking-tighter">
-          {hasMinted ? 'MiniMonster NFT' : 'Guardian Spirit'}
-        </h2>
-      </div>
-
-      {/* Status badge */}
-      <div className="mb-4 flex items-center gap-2">
-        {loading ? (
-          <span className="bg-surface-container-high text-on-surface-variant rounded-full px-4 py-1.5 text-xs font-label uppercase tracking-[0.05em] font-bold animate-pulse">
-            Syncing…
-          </span>
-        ) : (
-          <>
-            <span className={`rounded-full px-4 py-1.5 text-xs font-label uppercase tracking-[0.05em] font-bold ${hasMinted ? 'bg-gradient-to-r from-primary to-primary-container text-on-primary' : 'bg-secondary-container text-on-secondary-container'}`}>
-              Lv.{level}
-            </span>
-            <span className="bg-surface-container-high text-on-surface-variant rounded-full px-4 py-1.5 text-xs font-label uppercase tracking-[0.05em]">
-              {mood}
-            </span>
-          </>
-        )}
-      </div>
+      {/* Spacer to push content down slightly if needed */}
+      <div className="flex-none h-4"></div>
 
       {/* Monster Stage (Glass Pedestal) */}
-      <div className="relative w-72 h-72 flex items-center justify-center mb-10">
+      <div className="relative flex-1 w-full flex items-center justify-center my-4 min-h-0 max-h-[50vh]">
         {/* Pedestal shadow */}
-        <div className="absolute bottom-4 w-48 h-10 bg-surface-container-highest rounded-[100%] opacity-40 blur-md" />
+        <div className="absolute bottom-2 w-48 max-w-[80%] h-8 bg-surface-container-highest rounded-[100%] opacity-40 blur-md" />
 
         {/* Pet Character Image */}
-        {canonicalRenderUrl ? (
+        {true ? (
           <img
-            src={`${canonicalRenderUrl}${canonicalRenderUrl.includes('?') ? '&' : '?'}t=${Date.now()}`}
-            alt="MiniMonster"
+            src={imageLocalUrl}
+            alt={`MiniMonster ${character} Stage ${stageSuffix}`}
             className="w-full h-full object-contain relative z-10 drop-shadow-[0_20px_50px_rgba(0,0,0,0.3)] animate-float"
+            onError={(e) => {
+              // Fallback if local image not found
+              e.target.onerror = null; 
+              if (canonicalRenderUrl) {
+                e.target.src = `${canonicalRenderUrl}${canonicalRenderUrl.includes('?') ? '&' : '?'}t=${Date.now()}`;
+              } else {
+                e.target.src = '/vite.svg'; // Default placeholder if everything fails
+              }
+            }}
           />
         ) : (
           <div className="relative z-10 w-56 h-56 flex items-center justify-center">
@@ -80,58 +86,63 @@ export default function HomeScreen({
       <div className="flex items-end justify-center gap-6 w-full max-w-sm z-20">
 
         {/* Sync */}
-        <div className="flex flex-col items-center gap-3">
+        <div className="flex flex-col items-center gap-2">
           <button
             id="btn-sync"
             onClick={onSync}
             disabled={!canSync || syncBusy}
-            className="w-16 h-16 rounded-full bg-surface-container-highest text-on-surface flex items-center justify-center hover:bg-surface-dim transition-colors shadow-[0_8px_16px_0_rgba(45,47,49,0.06)] active:scale-95 duration-200 disabled:opacity-40 disabled:cursor-not-allowed"
+            className="w-12 h-12 rounded-full bg-surface-container-highest text-on-surface flex items-center justify-center hover:bg-surface-dim transition-colors shadow-[0_4px_12px_0_rgba(45,47,49,0.04)] active:scale-95 duration-200 disabled:opacity-40 disabled:cursor-not-allowed"
           >
-            <span className={`material-symbols-outlined text-2xl ${syncBusy ? 'animate-spin' : ''}`}>sync</span>
+            <span className={`material-symbols-outlined text-xl ${syncBusy ? 'animate-spin' : ''}`}>sync</span>
           </button>
-          <span className="font-label text-xs uppercase tracking-[0.05em] text-on-surface-variant font-medium">
+          <span className="font-label text-[10px] uppercase tracking-[0.05em] text-on-surface-variant font-medium">
             {syncBusy ? 'Syncing' : 'Sync'}
           </span>
         </div>
 
         {/* Feed / Mint (Primary — elevated) */}
-        <div className="flex flex-col items-center gap-3 mb-6">
+        <div className="flex flex-col items-center gap-2 mb-4">
           <button
             id="btn-mint"
-            onClick={onMint}
-            disabled={!canMint || mintBusy}
-            className="w-24 h-24 rounded-full bg-gradient-to-br from-primary to-primary-container text-on-primary flex items-center justify-center shadow-[0_16px_32px_0_rgba(136,0,222,0.25)] hover:shadow-[0_20px_40px_0_rgba(136,0,222,0.35)] hover:-translate-y-1 active:scale-95 transition-all duration-300 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:translate-y-0 relative group"
+            onClick={() => {
+              if (hasMinted) return;
+              if (!isMintReady) {
+                alert("Bạn cần thu thập thêm giao dịch để tiến hoá lên Stage 3 mới có thể Mint NFT!");
+                return;
+              }
+              if (canMint && !mintBusy) onMint();
+            }}
+            className={`w-16 h-16 rounded-full bg-gradient-to-br from-primary to-primary-container text-on-primary flex items-center justify-center shadow-[0_8px_24px_0_rgba(136,0,222,0.2)] active:scale-95 transition-all duration-300 relative group
+            ${(!canMint || mintBusy || !isMintReady) ? 'opacity-50 grayscale hover:translate-y-0 cursor-pointer' : 'hover:shadow-[0_12px_32px_0_rgba(136,0,222,0.3)] hover:-translate-y-1'}`}
           >
-            <div className="absolute inset-0 rounded-full border-[3px] border-transparent bg-gradient-to-tr from-secondary to-secondary-fixed [mask-image:linear-gradient(#fff,transparent)] opacity-0 group-hover:opacity-100 transition-opacity" />
+            {isMintReady && canMint && (
+               <div className="absolute inset-0 rounded-full border-[2px] border-transparent bg-gradient-to-tr from-secondary to-secondary-fixed [mask-image:linear-gradient(#fff,transparent)] opacity-0 group-hover:opacity-100 transition-opacity" />
+            )}
             <span
-              className="material-symbols-outlined text-4xl relative z-10"
+              className="material-symbols-outlined text-3xl relative z-10"
               style={{ fontVariationSettings: "'FILL' 1" }}
             >
               {mintBusy ? 'hourglass_empty' : hasMinted ? 'check_circle' : 'pets'}
             </span>
           </button>
-          <span className="font-label text-sm uppercase tracking-[0.05em] text-primary font-bold">
+          <span className="font-label text-[11px] uppercase tracking-[0.05em] text-primary font-bold">
             {mintBusy ? 'Minting…' : hasMinted ? 'Minted' : 'Mint'}
           </span>
         </div>
 
-        {/* Claim / Refresh */}
-        <div className="flex flex-col items-center gap-3">
+        {/* Info Monster */}
+        <div className="flex flex-col items-center gap-2">
           <div className="relative">
             <button
-              id="btn-claim"
-              onClick={onClaim}
-              className="w-16 h-16 rounded-full bg-surface-container-highest text-on-surface flex items-center justify-center hover:bg-surface-dim transition-colors shadow-[0_8px_16px_0_rgba(45,47,49,0.06)] active:scale-95 duration-200"
+              id="btn-info"
+              onClick={() => setIsModalOpen(true)}
+              className="w-12 h-12 rounded-full bg-surface-container-highest text-on-surface flex items-center justify-center hover:bg-surface-dim transition-colors shadow-[0_4px_12px_0_rgba(45,47,49,0.04)] active:scale-95 duration-200"
             >
-              <span className="material-symbols-outlined text-2xl">redeem</span>
+              <span className="material-symbols-outlined text-xl">info</span>
             </button>
-            {/* Neon Pip — show if wallet connected */}
-            {walletAddress && (
-              <span className="absolute top-0 right-0 w-3.5 h-3.5 bg-tertiary rounded-full border-2 border-background shadow-sm" />
-            )}
           </div>
-          <span className="font-label text-xs uppercase tracking-[0.05em] text-on-surface-variant font-medium">
-            Claim
+          <span className="font-label text-[10px] uppercase tracking-[0.05em] text-on-surface-variant font-medium">
+             Monster
           </span>
         </div>
       </div>
@@ -141,6 +152,90 @@ export default function HomeScreen({
         <p className="mt-8 text-center text-sm text-on-surface-variant font-body max-w-xs">
           Connect your wallet in <strong>Settings</strong> to mint your personal MiniMonster.
         </p>
+      )}
+
+      {/* Info Modal */}
+      {isModalOpen && (
+        <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-black/60 backdrop-blur-sm p-6" onClick={() => { setIsModalOpen(false); setIsVariantInfoOpen(false); }}>
+          <div className="bg-surface-container-lowest rounded-[2rem] p-6 max-w-sm w-full shadow-2xl relative" onClick={e => e.stopPropagation()}>
+            <button 
+              className="absolute top-4 right-4 text-on-surface-variant hover:text-on-surface"
+              onClick={() => { setIsModalOpen(false); setIsVariantInfoOpen(false); }}
+            >
+              <span className="material-symbols-outlined">close</span>
+            </button>
+            <h3 className="font-headline font-bold text-xl mb-3 text-on-surface">Current Status</h3>
+            <div className="flex flex-wrap gap-2 mb-6">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container-high text-on-surface-variant text-[10px] font-label uppercase tracking-[0.1em]">
+                 <span className={`w-1.5 h-1.5 rounded-full ${hasMinted ? 'bg-primary' : 'bg-secondary'} animate-pulse`} />
+                 {hasMinted ? `Token #${activeTokenId}` : 'Spirit Companion'}
+              </span>
+              <span className="bg-surface-container-high text-on-surface-variant rounded-full px-3 py-1 text-[10px] font-label uppercase tracking-[0.05em] font-bold">
+                Lv.{level}
+              </span>
+              <span className="bg-surface-container-high text-on-surface-variant rounded-full px-3 py-1 text-[10px] font-label uppercase tracking-[0.05em]">
+                {mood}
+              </span>
+              <span className="bg-surface-container-high text-on-surface-variant rounded-full px-3 py-1 text-[10px] font-label uppercase tracking-[0.05em]">
+                {character.toUpperCase()}
+              </span>
+            </div>
+
+            <h3 className="font-headline font-bold text-xl mb-4 text-on-surface">Evolution</h3>
+            <div className="space-y-3">
+              <div className="flex items-center gap-4 bg-surface-container-low p-3 rounded-xl shadow-sm border border-outline-variant/10">
+                <img src={`/${character}-stage-1.png`} alt="Stage 1" className={`w-16 h-16 object-contain ${currentStage < 1 ? 'opacity-70 blur-[1px]' : ''}`} />
+                <div>
+                  <h4 className="font-headline font-bold text-lg text-on-surface">Stage 1</h4>
+                  <p className="font-body text-sm text-on-surface-variant tracking-wide">Baby form (Default)</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-4 bg-surface-container-low p-3 rounded-xl shadow-sm border border-outline-variant/10">
+                <img src={`/${character}-stage-2.png`} alt="Stage 2" className={`w-16 h-16 object-contain transition-all duration-300 ${currentStage < 2 ? 'opacity-70 blur-[1.5px]' : ''}`} />
+                <div>
+                  <h4 className="font-headline font-bold text-lg text-on-surface">Stage 2</h4>
+                  {currentStage < 2 ? (
+                    <p className="font-body text-sm text-on-surface-variant italic">Reach 20 TXs to unlock</p>
+                  ) : (
+                    <p className="font-body text-sm text-primary tracking-wide">Unlocked!</p>
+                  )}
+                </div>
+              </div>
+              <div className="flex flex-col gap-2 bg-surface-container-low p-3 rounded-xl shadow-sm border border-outline-variant/10">
+                <div className="flex items-center gap-4">
+                  <img src={`/${character}-stage-3_${currentStage >= 3 ? stageSuffix.split('_')[1] : '1'}.png`} alt="Stage 3" className={`w-16 h-16 object-contain transition-all duration-300 ${currentStage < 3 ? 'opacity-70 blur-[2px]' : ''}`} />
+                  <div>
+                    <h4 className="font-headline font-bold text-lg text-on-surface flex items-center gap-2">
+                      Stage 3 
+                      <button onClick={(e) => { e.stopPropagation(); setIsVariantInfoOpen(!isVariantInfoOpen); }} className="text-secondary hover:text-primary transition-colors flex items-center" aria-label="Variant Info">
+                        <span className="material-symbols-outlined text-[16px]">info</span>
+                      </button>
+                    </h4>
+                    {currentStage < 3 ? (
+                      <p className="font-body text-sm text-on-surface-variant italic">Reach 40 TXs to evolve</p>
+                    ) : (
+                      <p className="font-body text-sm text-tertiary tracking-wide font-medium">Ultimate Form</p>
+                    )}
+                  </div>
+                </div>
+                
+                {/* Expandable Variants Info */}
+                <div className={`overflow-hidden transition-all duration-300 ${isVariantInfoOpen ? 'max-h-40 opacity-100 mt-1' : 'max-h-0 opacity-0'}`}>
+                   <div className="pt-2 border-t border-outline-variant/10">
+                     <p className="font-body text-[11px] text-on-surface-variant text-center mb-2 px-2">
+                       Stage 3 features 3 mysterious variants depending on your wallet's behavior. Evolve to unlock your true form!
+                     </p>
+                     <div className="flex justify-center gap-4 px-2">
+                         <img src={`/${character}-stage-3_1.png`} className="w-12 h-12 object-contain opacity-40 blur-[3px]" alt="Mystery Variant 1"/>
+                         <img src={`/${character}-stage-3_2.png`} className="w-12 h-12 object-contain opacity-40 blur-[3px]" alt="Mystery Variant 2"/>
+                         <img src={`/${character}-stage-3_3.png`} className="w-12 h-12 object-contain opacity-40 blur-[3px]" alt="Mystery Variant 3"/>
+                     </div>
+                   </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
     </main>
   );

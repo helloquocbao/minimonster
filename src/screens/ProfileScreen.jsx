@@ -43,7 +43,24 @@ export default function ProfileScreen({
   const activeDays = stats?.activeDays ?? 0;
   const txCount = stats?.txCount ?? 0;
   const rewardCount = stats?.rewardCount ?? 0;
-  const healthScore = Math.min(100, Math.round(((activeDays * 3 + txCount + rewardCount * 2) / 80) * 100));
+  const mintProgress = Math.min(100, Math.round((txCount / 40) * 100)); // 40 txs for Stage 3
+
+  const walletAddressStr = walletAddress || '0x0';
+  const lastChar = walletAddressStr.slice(-1).toLowerCase();
+  const isEvenWallet = !isNaN(parseInt(lastChar, 16)) ? (parseInt(lastChar, 16) % 2 === 0) : true;
+  const character = isEvenWallet ? 'bear' : 'bull';
+
+  const currentStage = stage || 1;
+  let stageSuffix = currentStage.toString();
+  
+  if (currentStage >= 3) {
+    let colorId = 1; // Blue / Nhẹ nhàng
+    if (monster?.monsterType === 'Purple') colorId = 2; // Dark
+    if (monster?.monsterType === 'Gold') colorId = 3;   // Sặc sỡ
+    stageSuffix = `3_${colorId}`;
+  }
+
+  const imageLocalUrl = `/${character}-stage-${stageSuffix}.png`;
 
   return (
     <main className="flex-grow pt-24 pb-32 px-6 max-w-md mx-auto w-full">
@@ -55,8 +72,20 @@ export default function ProfileScreen({
         <div className="flex items-center gap-5 mb-6">
           {/* Avatar */}
           <div className="w-24 h-24 rounded-full overflow-hidden shadow-sm flex-shrink-0 bg-surface-container-high flex items-center justify-center">
-            {renderUrl ? (
-              <img src={`${renderUrl}?t=${Date.now()}`} alt="MiniMonster" className="w-full h-full object-cover" />
+            {true ? (
+              <img 
+                src={imageLocalUrl} 
+                alt={`${character} Stage ${stageSuffix}`} 
+                className="w-full h-full object-cover" 
+                onError={(e) => {
+                  e.target.onerror = null;
+                  if (renderUrl) {
+                    e.target.src = `${renderUrl}?t=${Date.now()}`;
+                  } else {
+                    e.target.src = '/vite.svg';
+                  }
+                }}
+              />
             ) : (
               <span className="text-5xl">🥚</span>
             )}
@@ -100,7 +129,7 @@ export default function ProfileScreen({
             <p className="font-headline font-semibold text-lg text-primary truncate">{stats?.totalVolume ?? 0}</p>
           </div>
           <div className="text-center">
-            <p className="font-label text-on-surface-variant text-xs uppercase tracking-wider mb-1">Days</p>
+            <p className="font-label text-on-surface-variant text-xs uppercase tracking-wider mb-1">Streak</p>
             <p className="font-headline font-semibold text-lg text-primary">{stats?.activeDays ?? 0}</p>
           </div>
         </div>
@@ -108,11 +137,11 @@ export default function ProfileScreen({
 
       {/* Activity Stats */}
       <section className="space-y-4">
-        <h3 className="font-headline font-bold text-xl text-on-surface tracking-tight">Activity Stats</h3>
+        <h3 className="font-headline font-bold text-xl text-on-surface tracking-tight">Evolve & Mint</h3>
 
         <StatBar
-          icon="calendar_month"
-          label="Active Days"
+          icon="local_fire_department"
+          label="Tx Streak (Days)"
           value={activeDays}
           max={30}
           colorClass="text-secondary"
@@ -120,18 +149,9 @@ export default function ProfileScreen({
         />
 
         <StatBar
-          icon="redeem"
-          label="Rewards"
-          value={rewardCount}
-          max={Math.max(rewardCount, 5)}
-          colorClass="text-tertiary"
-          bgClass="bg-gradient-to-r from-tertiary to-tertiary-fixed shadow-[0_0_10px_rgba(255,143,169,0.4)]"
-        />
-
-        <StatBar
-          icon="favorite"
-          label="Health Score"
-          value={healthScore}
+          icon="diamond"
+          label="Mint Readiness (Stage 3)"
+          value={mintProgress}
           max={100}
           colorClass="text-primary"
           bgClass="bg-gradient-to-r from-primary to-primary-container shadow-[0_0_10px_rgba(198,131,255,0.4)]"

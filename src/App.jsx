@@ -345,7 +345,11 @@ function App() {
           isMiniPay={isMiniPay}
           contractAddress={CONTRACT_ADDRESS}
           chainOk={chainOk}
-          onSync={syncOnchain}
+          onSync={async () => {
+            setSyncBusy(true);
+            await syncPreview();
+            setSyncBusy(false);
+          }}
           onMint={mintViaMiniPay}
           onClaim={() => refreshContractState()}
         />
