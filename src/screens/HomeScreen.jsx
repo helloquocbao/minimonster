@@ -18,6 +18,7 @@ export default function HomeScreen({
   contractAddress,
   chainOk,
   stage,
+  monster,
 }) {
   const canMint = walletAddress && contractAddress && !mintBusy && chainOk && hasMinted === false;
   const canSync = walletAddress && !syncBusy && chainOk;
@@ -67,11 +68,11 @@ export default function HomeScreen({
         <div className="absolute bottom-2 w-48 max-w-[80%] h-8 bg-surface-container-highest rounded-[100%] opacity-40 blur-md" />
 
         {/* Pet Character Image */}
-        {true ? (
+        {(walletAddress && !loading) ? (
           <img
             src={imageLocalUrl}
             alt={`MiniMonster ${character} Stage ${stageSuffix}`}
-            className="w-full h-full object-contain relative z-10 drop-shadow-[0_20px_50px_rgba(0,0,0,0.3)] animate-float"
+            className="w-full h-full object-contain relative z-10 drop-shadow-[0_20px_50px_rgba(0,0,0,0.3)] animate-float scale-[1.2]"
             onError={(e) => {
               // Fallback if local image not found
               e.target.onerror = null; 
@@ -85,7 +86,7 @@ export default function HomeScreen({
         ) : (
           <div className="relative z-10 w-56 h-56 flex items-center justify-center">
             <div className="text-8xl animate-bounce-slow select-none">
-              {loading ? '⏳' : '🥚'}
+              ⏳
             </div>
           </div>
         )}
@@ -195,7 +196,7 @@ export default function HomeScreen({
                 <img src={`/${character}-stage-1.png`} alt="Stage 1" className={`w-16 h-16 object-contain ${currentStage < 1 ? 'opacity-70 blur-[1px]' : ''}`} />
                 <div>
                   <h4 className="font-headline font-bold text-lg text-on-surface">Stage 1</h4>
-                  <p className="font-body text-sm text-on-surface-variant tracking-wide">Baby form (Default)</p>
+                  <p className="font-body text-sm text-on-surface-variant tracking-wide">Nascent Form (Default)</p>
                 </div>
               </div>
               <div className="flex items-center gap-4 bg-surface-container-low p-3 rounded-xl shadow-sm border border-outline-variant/10">
@@ -231,12 +232,12 @@ export default function HomeScreen({
                 <div className={`overflow-hidden transition-all duration-300 ${isVariantInfoOpen ? 'max-h-40 opacity-100 mt-1' : 'max-h-0 opacity-0'}`}>
                    <div className="pt-2 border-t border-outline-variant/10">
                      <p className="font-body text-[11px] text-on-surface-variant text-center mb-2 px-2">
-                       Stage 3 features 3 mysterious variants depending on your wallet's behavior. Evolve to unlock your true form!
+                       {currentStage >= 3 ? "You have unlocked your true form based on your wallet activity!" : "Stage 3 features 3 mysterious variants depending on your wallet's behavior. Evolve to unlock your true form!"}
                      </p>
-                     <div className="flex justify-center gap-4 px-2">
-                         <img src={`/${character}-stage-3_1.png`} className="w-12 h-12 object-contain opacity-40 blur-[3px]" alt="Mystery Variant 1"/>
-                         <img src={`/${character}-stage-3_2.png`} className="w-12 h-12 object-contain opacity-40 blur-[3px]" alt="Mystery Variant 2"/>
-                         <img src={`/${character}-stage-3_3.png`} className="w-12 h-12 object-contain opacity-40 blur-[3px]" alt="Mystery Variant 3"/>
+                     <div className="flex justify-center items-center gap-4 px-2 mt-2">
+                         <img src={`/${character}-stage-3_1.png`} className={`w-12 h-12 object-contain transition-all duration-300 ${currentStage >= 3 ? (stageSuffix.endsWith('_1') ? 'scale-[1.3] drop-shadow-[0_4px_12px_rgba(136,0,222,0.4)] z-10' : 'opacity-50 grayscale') : 'opacity-40 blur-[3px]'}`} alt="Mystery Variant 1"/>
+                         <img src={`/${character}-stage-3_2.png`} className={`w-12 h-12 object-contain transition-all duration-300 ${currentStage >= 3 ? (stageSuffix.endsWith('_2') ? 'scale-[1.3] drop-shadow-[0_4px_12px_rgba(136,0,222,0.4)] z-10' : 'opacity-50 grayscale') : 'opacity-40 blur-[3px]'}`} alt="Mystery Variant 2"/>
+                         <img src={`/${character}-stage-3_3.png`} className={`w-12 h-12 object-contain transition-all duration-300 ${currentStage >= 3 ? (stageSuffix.endsWith('_3') ? 'scale-[1.3] drop-shadow-[0_4px_12px_rgba(136,0,222,0.4)] z-10' : 'opacity-50 grayscale') : 'opacity-40 blur-[3px]'}`} alt="Mystery Variant 3"/>
                      </div>
                    </div>
                 </div>
