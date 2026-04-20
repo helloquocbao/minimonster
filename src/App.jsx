@@ -145,8 +145,14 @@ function App() {
   // ─── Bootstrap ──────────────────────────────────────────────────────────────
   useEffect(() => {
     const provider = getInjectedProvider();
-    setIsMiniPay(Boolean(provider?.isMiniPay));
-  }, []);
+    const isMiniPayWallet = Boolean(provider?.isMiniPay);
+    setIsMiniPay(isMiniPayWallet);
+    
+    // Auto-connect if MiniPay
+    if (isMiniPayWallet) {
+      connectWallet();
+    }
+  }, []); // eslint-disable-line
 
   useEffect(() => { syncPreview(); }, [walletAddress, activeTokenId]); // eslint-disable-line
 
@@ -277,6 +283,7 @@ function App() {
       const hash = await walletClient.writeContract({
         address: CONTRACT_ADDRESS, abi: miniMonsterAbi, functionName: 'mintMonster',
         args: [walletAddress], chain: celoSepolia, account: walletAddress,
+        type: 'legacy', // MiniPay requires legacy transactions
       });
       setWalletMessage(`Mint tx submitted: ${hash}`);
       await refreshContractState(walletAddress);
@@ -308,6 +315,7 @@ function App() {
       const hash = await walletClient.writeContract({
         address: CONTRACT_ADDRESS, abi: miniMonsterAbi, functionName: 'syncMonsterWithSignature',
         args: [data.payload, data.signature], chain: celoSepolia, account: walletAddress,
+        type: 'legacy', // MiniPay requires legacy transactions
       });
       setWalletMessage(`Sync tx submitted: ${hash}`);
       setRenderUrl(data.renderUrl);

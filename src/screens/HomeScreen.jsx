@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import BeerCatchGame from '../components/BeerCatchGame';
+
 
 export default function HomeScreen({ 
   monster, stats, walletAddress, hasMinted, activeTokenId, 
@@ -12,6 +14,15 @@ export default function HomeScreen({
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isVariantInfoOpen, setIsVariantInfoOpen] = useState(false);
+
+  // Mini Games State
+  const [isGameModalOpen, setIsGameModalOpen] = useState(false);
+  const [monsterReact, setMonsterReact] = useState(false); // For poke
+
+  const pokeMonster = () => {
+    setMonsterReact(true);
+    setTimeout(() => setMonsterReact(false), 1000);
+  };
 
   const currentStage = stageSuffix.startsWith('3') ? 3 : Number(stageSuffix);
   const isMintReady = currentStage >= 3;
@@ -43,7 +54,8 @@ export default function HomeScreen({
           <img
             src={imageLocalUrl}
             alt={`MiniMonster ${character} Stage ${stageSuffix}`}
-            className="w-full h-full object-contain relative z-10 drop-shadow-[0_20px_50px_rgba(0,0,0,0.3)] animate-float scale-[1.2]"
+            onClick={pokeMonster}
+            className={`w-full h-full object-contain relative z-10 drop-shadow-[0_20px_50px_rgba(0,0,0,0.3)] cursor-pointer transition-transform ${monsterReact ? 'scale-[1.3] -translate-y-4' : 'animate-float scale-[1.2]'}`}
             onError={(e) => {
               // Fallback if local image not found
               e.target.onerror = null; 
@@ -110,6 +122,19 @@ export default function HomeScreen({
           </span>
         </div>
 
+        {/* Play Mini Games */}
+        <div className="flex flex-col items-center gap-2">
+          <button
+            onClick={() => setIsGameModalOpen(true)}
+            className="w-12 h-12 rounded-full bg-surface-container-highest text-on-surface flex items-center justify-center hover:bg-surface-dim transition-colors shadow-[0_4px_12px_0_rgba(45,47,49,0.04)] active:scale-95 duration-200"
+          >
+            <span className="material-symbols-outlined text-xl text-tertiary">sports_esports</span>
+          </button>
+          <span className="font-label text-[10px] uppercase tracking-[0.05em] text-on-surface-variant font-medium">
+             Play
+          </span>
+        </div>
+
         {/* Info Monster */}
         <div className="flex flex-col items-center gap-2">
           <div className="relative">
@@ -132,6 +157,21 @@ export default function HomeScreen({
         <p className="mt-8 text-center text-sm text-on-surface-variant font-body max-w-xs">
           Connect your wallet in <strong>Settings</strong> to mint your personal MiniMonster.
         </p>
+      )}
+
+      {/* Game Modal */}
+      {isGameModalOpen && (
+        <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-black/60 backdrop-blur-sm p-6" onClick={() => setIsGameModalOpen(false)}>
+          <div className="bg-surface-container-lowest rounded-[2rem] p-6 max-w-sm w-full shadow-2xl relative" onClick={e => e.stopPropagation()}>
+            <button 
+              className="absolute top-4 right-4 text-on-surface-variant hover:text-on-surface z-10"
+              onClick={() => setIsGameModalOpen(false)}
+            >
+              <span className="material-symbols-outlined">close</span>
+            </button>
+            <BeerCatchGame onBack={() => setIsGameModalOpen(false)} character={character} />
+          </div>
+        </div>
       )}
 
       {/* Info Modal */}

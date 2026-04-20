@@ -107,13 +107,15 @@ export default function SettingsScreen({
         </div>
 
         <div className="space-y-1">
-          <ActionRow
-            label={walletBusy ? 'Connecting' : walletAddress ? 'Reconnect Wallet' : 'Connect Wallet'}
-            icon="link"
-            onClick={onConnect}
-            disabled={walletBusy}
-            busy={walletBusy && !walletAddress}
-          />
+          {!isMiniPay && (
+            <ActionRow
+              label={walletBusy ? 'Connecting' : walletAddress ? 'Reconnect Wallet' : 'Connect Wallet'}
+              icon="link"
+              onClick={onConnect}
+              disabled={walletBusy}
+              busy={walletBusy && !walletAddress}
+            />
+          )}
           <ActionRow
             label={chainOk ? 'On Celo Sepolia ✓' : 'Switch to Celo Sepolia'}
             icon="swap_horiz"

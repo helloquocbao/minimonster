@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "dc": "^4.2.7",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "viem": "^2.38.5"
