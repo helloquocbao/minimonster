@@ -13,9 +13,12 @@ export default function TopBar({ onMenuClick, onSettingsClick }) {
           <span className="material-symbols-outlined">grid_view</span>
         </button>
 
-        <h1 className="font-headline tracking-[-0.02em] uppercase font-bold text-xl text-[#2d2f31]">
-          MINIMONSTER
-        </h1>
+        <div className="flex items-center gap-2">
+          <img src="/logo_app.png" className="w-8 h-8 object-contain" alt="Logo" />
+          <h1 className="font-headline tracking-[-0.02em] uppercase font-bold text-xl text-[#2d2f31]">
+            MINIMONSTER
+          </h1>
+        </div>
 
         <button
           id="settings-btn"
