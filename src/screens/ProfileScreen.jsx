@@ -31,8 +31,8 @@ function StatBar({ icon, label, value, max, colorClass, bgClass }) {
   );
 }
 
-export default function ProfileScreen({ 
-  monster, stats, renderUrl, canonicalRenderUrl, canonicalImageUrl, canonicalMetadataUrl, 
+export default function ProfileScreen({
+  monster, stats, renderUrl, canonicalRenderUrl, canonicalImageUrl, canonicalMetadataUrl,
   walletAddress, level, stage, contractAddress, hasMinted,
   character, stageSuffix, imageLocalUrl // Props from App
 }) {
@@ -53,10 +53,10 @@ export default function ProfileScreen({
           {/* Avatar */}
           <div className="w-24 h-24 rounded-full overflow-hidden shadow-sm flex-shrink-0 bg-surface-container-high flex items-center justify-center">
             {true ? (
-              <img 
-                src={imageLocalUrl} 
-                alt={`${character} Stage ${stageSuffix}`} 
-                className="w-full h-full object-cover" 
+              <img
+                src={imageLocalUrl}
+                alt={`${character} Stage ${stageSuffix}`}
+                className="w-full h-full object-cover"
                 onError={(e) => {
                   e.target.onerror = null;
                   if (renderUrl) {
@@ -79,8 +79,8 @@ export default function ProfileScreen({
             <h2 className="font-headline font-bold text-3xl tracking-tight text-on-surface mb-1">
               {hasMinted ? 'MiniMonster' : (walletAddress ? `${walletAddress.slice(0, 6)}...${walletAddress.slice(-4)}` : 'Guardian Spirit')}
             </h2>
-            <p className="font-body text-on-surface-variant text-sm mb-3">
-              {monsterType} DNA • Stage {stage}
+            <p className="font-body text-on-surface-variant text-sm mb-3 flex items-center gap-1.5">
+              {monsterType} DNA • <img src={imageLocalUrl} className="w-5 h-5 object-contain" alt="Monster" /> Stage {stage}
             </p>
             <div className="flex flex-wrap gap-2">
               <span className="bg-surface-container-high text-on-surface px-3 py-1 rounded-full text-xs font-label uppercase tracking-[0.05em]">
@@ -162,74 +162,75 @@ export default function ProfileScreen({
           {Array.from({ length: Math.max(1, stage) }, (_, i) => (
             <span
               key={i}
-              className={`px-4 py-2 rounded-full text-sm font-label uppercase tracking-[0.05em] font-bold ${i < stage ? 'bg-gradient-to-br from-primary to-primary-container text-on-primary shadow-sm' : 'bg-surface-container-high text-on-surface-variant'}`}
+              className={`px-4 py-2 rounded-full text-sm font-label uppercase tracking-[0.05em] font-bold flex items-center gap-2 ${i < stage ? 'bg-gradient-to-br from-primary to-primary-container text-on-primary shadow-sm' : 'bg-surface-container-high text-on-surface-variant'}`}
             >
+              <img src={`/${character}-stage-${i + 1}${i + 1 === 3 ? (stageSuffix.includes('_') ? '_' + stageSuffix.split('_')[1] : '_1') : ''}.png`} className="w-5 h-5 object-contain" alt="" />
               Stage {i + 1}
             </span>
           ))}
           <span className="px-4 py-2 rounded-full text-sm font-label uppercase tracking-[0.05em] bg-surface-container-high text-on-surface-variant">
             {monsterType.toUpperCase()} DNA
           </span>
-        {/* Digital Assets Section */}
-        {walletAddress && (
-          <div className="w-full mt-4 bg-surface-container-high rounded-3xl p-6 mb-20 border border-outline-variant/10">
-            <h3 className="font-title text-sm border-b border-outline-variant/10 pb-4 mb-4 flex items-center gap-2">
-              <span className="w-1.5 h-1.5 rounded-full bg-primary" />
-              Digital Assets
-            </h3>
+          {/* Digital Assets Section */}
+          {walletAddress && (
+            <div className="w-full mt-4 bg-surface-container-high rounded-3xl p-6 mb-20 border border-outline-variant/10">
+              <h3 className="font-title text-sm border-b border-outline-variant/10 pb-4 mb-4 flex items-center gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-primary" />
+                Digital Assets
+              </h3>
 
-            <div className="mb-6">
-              <p className="font-label text-xs uppercase tracking-[0.05em] text-on-surface-variant mb-2">Metadata URL (JSON)</p>
-              <div className="flex items-center gap-2 bg-surface-container-low p-3 rounded-xl border border-outline-variant/5">
-                <p className="font-body text-xs text-on-surface truncate flex-grow">
-                  {canonicalMetadataUrl || 'Syncing metadata...'}
-                </p>
-                {canonicalMetadataUrl && (
-                  <a 
-                    href={canonicalMetadataUrl} 
-                    target="_blank" 
-                    rel="noopener noreferrer"
-                    className="p-1 px-3 bg-primary/10 text-primary rounded-lg text-xs font-bold hover:bg-primary/20 transition-colors"
-                  >
-                    Open
-                  </a>
-                )}
+              <div className="mb-6">
+                <p className="font-label text-xs uppercase tracking-[0.05em] text-on-surface-variant mb-2">Metadata URL (JSON)</p>
+                <div className="flex items-center gap-2 bg-surface-container-low p-3 rounded-xl border border-outline-variant/5">
+                  <p className="font-body text-xs text-on-surface truncate flex-grow">
+                    {canonicalMetadataUrl || 'Syncing metadata...'}
+                  </p>
+                  {canonicalMetadataUrl && (
+                    <a
+                      href={canonicalMetadataUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="p-1 px-3 bg-primary/10 text-primary rounded-lg text-xs font-bold hover:bg-primary/20 transition-colors"
+                    >
+                      Open
+                    </a>
+                  )}
+                </div>
               </div>
-            </div>
 
-            <div>
-              <p className="font-label text-xs uppercase tracking-[0.05em] text-on-surface-variant mb-2">Image URL (Asset)</p>
-              <div className="flex items-center gap-2 bg-surface-container-low p-3 rounded-xl border border-outline-variant/5">
-                <p className="font-body text-xs text-on-surface truncate flex-grow">
-                  {canonicalImageUrl || 'Syncing image...'}
-                </p>
-                {canonicalImageUrl && (
-                  <a 
-                    href={canonicalImageUrl} 
-                    target="_blank" 
-                    rel="noopener noreferrer"
-                    className="p-1 px-3 bg-primary/10 text-primary rounded-lg text-xs font-bold hover:bg-primary/20 transition-colors"
-                  >
-                    View
-                  </a>
-                )}
+              <div>
+                <p className="font-label text-xs uppercase tracking-[0.05em] text-on-surface-variant mb-2">Image URL (Asset)</p>
+                <div className="flex items-center gap-2 bg-surface-container-low p-3 rounded-xl border border-outline-variant/5">
+                  <p className="font-body text-xs text-on-surface truncate flex-grow">
+                    {canonicalImageUrl || 'Syncing image...'}
+                  </p>
+                  {canonicalImageUrl && (
+                    <a
+                      href={canonicalImageUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="p-1 px-3 bg-primary/10 text-primary rounded-lg text-xs font-bold hover:bg-primary/20 transition-colors"
+                    >
+                      View
+                    </a>
+                  )}
+                </div>
               </div>
-            </div>
 
-            <a 
-              href={stage >= 3 ? `https://celo-sepolia.blockscout.com/address/${contractAddress}` : '#'}
-              target={stage >= 3 ? "_blank" : "_self"}
-              rel="noopener noreferrer"
-              onClick={(e) => stage < 3 && e.preventDefault()}
-              className={`w-full flex items-center justify-center gap-2 py-3 bg-surface-container-low text-on-surface rounded-xl font-label text-xs uppercase tracking-[0.05em] font-bold transition-all mt-6
+              <a
+                href={stage >= 3 ? `https://celo-sepolia.blockscout.com/address/${contractAddress}` : '#'}
+                target={stage >= 3 ? "_blank" : "_self"}
+                rel="noopener noreferrer"
+                onClick={(e) => stage < 3 && e.preventDefault()}
+                className={`w-full flex items-center justify-center gap-2 py-3 bg-surface-container-low text-on-surface rounded-xl font-label text-xs uppercase tracking-[0.05em] font-bold transition-all mt-6
                 ${stage < 3 ? 'opacity-40 cursor-not-allowed grayscale' : 'hover:bg-surface-container-highest'}`}
-              title={stage < 3 ? "Unlock Stage 3 to view on blockchain" : "View on Blockscout"}
-            >
-              <span className="material-symbols-outlined text-sm">{stage >= 3 ? 'open_in_new' : 'lock'}</span>
-              {stage >= 3 ? 'View on Blockscout' : 'Blockchain Link (Locked)'}
-            </a>
-          </div>
-        )}
+                title={stage < 3 ? "Unlock Stage 3 to view on blockchain" : "View on Blockscout"}
+              >
+                <span className="material-symbols-outlined text-sm">{stage >= 3 ? 'open_in_new' : 'lock'}</span>
+                {stage >= 3 ? 'View on Blockscout' : 'Blockchain Link (Locked)'}
+              </a>
+            </div>
+          )}
         </div>
       </section>
     </main>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 
 const LOGOS = [
   { src: '/logo_green.svg', points: 1 },
@@ -7,7 +7,7 @@ const LOGOS = [
   { src: '/logo_red.svg', points: 4 }
 ];
 
-export default function BeerCatchGame({ onBack, character }) {
+export default function BeerCatchGame({ onBack, character, stage = 1, stageSuffix = '1' }) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [score, setScore] = useState(0);
   const [lives, setLives] = useState(3);
@@ -78,13 +78,14 @@ export default function BeerCatchGame({ onBack, character }) {
 
         if (newScore > 0) setScore(s => s + newScore);
         if (lostLives > 0) {
+          // Mercy Rule: Max 1 life lost per frame even if multiple items drop
           setLives(l => {
-            const nextL = l - lostLives;
+            const nextL = l - 1;
             if (nextL <= 0) {
               setGameOver(true);
               setIsPlaying(false);
             }
-            return nextL;
+            return Math.max(0, nextL);
           });
         }
 
@@ -110,6 +111,20 @@ export default function BeerCatchGame({ onBack, character }) {
     updatePlayerX(xPos);
   };
 
+  const [randomVariant] = useState(() => Math.floor(Math.random() * 3) + 1);
+
+  const gameStageInfo = useMemo(() => {
+    let s = 1;
+    if (score >= 100) s = 3;
+    else if (score >= 35) s = 2;
+
+    let suffix = s.toString();
+    if (s === 3) {
+      suffix = `3_${randomVariant}`;
+    }
+    return { s, suffix };
+  }, [score, randomVariant]);
+
   return (
     <div className="flex flex-col items-center w-full animate-fade-in">
       <div className="w-full flex justify-between items-center mb-4 pr-6">
@@ -119,14 +134,18 @@ export default function BeerCatchGame({ onBack, character }) {
         {(isPlaying || gameOver) && (
           <div className="flex gap-4 font-headline font-bold text-sm">
             <span className="text-green-500">Score: {score}</span>
-            <span className="text-red-500">Lives: {'❤️'.repeat(lives)}</span>
+            <span className="text-red-500">Lives: {'❤️'.repeat(Math.max(0, lives))}</span>
           </div>
         )}
       </div>
 
       <div className="text-center mb-4">
-        <h4 className="font-headline font-bold text-xl text-on-surface flex justify-center items-center gap-2">
-          MiniPay Catcher <img src="/logo_green.svg" className="w-16 h-16 ml-[-10px]" alt="MiniPay" />
+        <h4 className="font-headline font-bold text-xl text-on-surface flex justify-center items-center gap-3">
+          MiniPay Catcher
+          <span className="flex items-center gap-1.5 px-3 py-1 bg-surface-container-high rounded-full text-xs font-label uppercase tracking-wider text-on-surface-variant">
+            <img src={`/${character}-stage-${stageSuffix}.png`} className="w-5 h-5 object-contain" alt="" />
+            Stage {stage}
+          </span>
         </h4>
         <p className="font-body text-xs text-on-surface-variant">Swipe or drag to catch</p>
       </div>
@@ -164,21 +183,28 @@ export default function BeerCatchGame({ onBack, character }) {
         {beers.map(b => (
           <div
             key={b.id}
-            className="absolute drop-shadow-md"
+            className="absolute"
             style={{ left: `${b.x}%`, top: `${b.y}%`, transform: 'translate(-50%, -50%)', willChange: 'top' }}
           >
-            <img src={b.src || "/minipay-logo.svg"} alt="Logo" className="w-8 h-8 object-contain" />
+            <img src={b.src || "/minipay-logo.svg"} alt="Logo" className="w-10 h-10 object-contain" />
           </div>
         ))}
 
         {/* Player (Monster) */}
         <div
           ref={playerRef}
-          className="absolute bottom-2 pointer-events-none drop-shadow-[0_4px_12px_rgba(0,0,0,0.3)]"
+          className="absolute bottom-2 pointer-events-none drop-shadow-[0_4px_12px_rgba(0,0,0,0.2)]"
           style={{ left: `${playerXRef.current}%`, transform: 'translateX(-50%)', willChange: 'left' }}
         >
           {character ? (
-            <img src={`/${character}-stage-1.png`} className="w-16 h-16 object-contain" alt="Player" onError={(e) => e.target.style.display = 'none'} />
+            <div className="relative flex flex-col items-center">
+              <img
+                src={`/${character}-stage-${gameStageInfo.suffix}.png`}
+                className="w-20 h-20 object-contain animate-bounce-slow"
+                alt="Player"
+              />
+
+            </div>
           ) : null}
           {/* Fallback box if image doesn't load immediately */}
           <div className={`w-16 h-8 bg-surface-container-highest rounded-full blur-md absolute bottom-0 -z-10 ${character ? 'opacity-50' : 'opacity-100'}`} />

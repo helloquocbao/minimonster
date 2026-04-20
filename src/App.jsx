@@ -16,7 +16,7 @@ const EXPECTED_CHAIN_ID = Number(import.meta.env.VITE_CHAIN_ID || 11142220);
 const EXPECTED_CHAIN_HEX = `0x${EXPECTED_CHAIN_ID.toString(16)}`;
 const PREVIEW_TOKEN_ID = 12;
 
-const INITIAL_ZERO_STATS = { txCount: 0 , totalVolume: 0, transferCount: 0, defiCount: 0, rewardCount: 0, activeDays: 0 };
+const INITIAL_ZERO_STATS = { txCount: 0, totalVolume: 0, transferCount: 0, defiCount: 0, rewardCount: 0, activeDays: 0 };
 
 // ─── ABI ───────────────────────────────────────────────────────────────────────
 const miniMonsterAbi = [
@@ -122,7 +122,7 @@ function App() {
       bgmRef.current.loop = true;
       bgmRef.current.volume = 0.4;
     }
-    
+
     if (bgmEnabled) {
       const playPromise = bgmRef.current.play();
       if (playPromise !== undefined) {
@@ -147,7 +147,7 @@ function App() {
     const provider = getInjectedProvider();
     const isMiniPayWallet = Boolean(provider?.isMiniPay);
     setIsMiniPay(isMiniPayWallet);
-    
+
     // Auto-connect if MiniPay
     if (isMiniPayWallet) {
       connectWallet();
@@ -331,15 +331,18 @@ function App() {
     }
   }
 
-  const choosePreset = (key) => {};
-  
+  const choosePreset = (key) => { };
+
   // ─── Image Logic (FE Public Assets) ──────────────────────────────────────────
-  const walletAddressStr = walletAddress || '0x0';
-  const lastChar = walletAddressStr.slice(-1).toLowerCase();
-  const isEvenWallet = !isNaN(parseInt(lastChar, 16)) ? (parseInt(lastChar, 16) % 2 === 0) : true;
-  const character = isEvenWallet ? 'bear' : 'bull';
+  const [guestCharacter] = useState(() => Math.random() > 0.5 ? 'bear' : 'bull');
+
+  const walletAddressStr = walletAddress || '';
+  const lastChar = walletAddressStr ? walletAddressStr.slice(-1).toLowerCase() : '';
+  const isEvenWallet = lastChar ? (!isNaN(parseInt(lastChar, 16)) ? (parseInt(lastChar, 16) % 2 === 0) : true) : null;
   
-  const currentStage = monster?.stage || 1;
+  const character = walletAddress ? (isEvenWallet ? 'bear' : 'bull') : guestCharacter;
+  
+  const currentStage = walletAddress ? (monster?.stage || 1) : 2;
   let stageSuffix = currentStage.toString();
   if (currentStage >= 3) {
     let colorId = 1;
@@ -351,15 +354,15 @@ function App() {
   const imageRelPath = `/${character}-stage-${stageSuffix}.png`;
   const imageAbsUrl = `${window.location.origin}${imageRelPath}`;
 
-  const canonicalRenderUrl = activeTokenId 
-    ? `${API_BASE_URL}/render/${activeTokenId}` 
+  const canonicalRenderUrl = activeTokenId
+    ? `${API_BASE_URL}/render/${activeTokenId}`
     : renderUrl || (walletAddress ? `${API_BASE_URL}/render-wallet/${walletAddress}` : '');
 
   // The actual image reference the user wants to point to (PNG from FE)
   const canonicalImageUrl = imageAbsUrl;
 
-  const canonicalMetadataUrl = activeTokenId 
-    ? `${API_BASE_URL}/metadata/${activeTokenId}` 
+  const canonicalMetadataUrl = activeTokenId
+    ? `${API_BASE_URL}/metadata/${activeTokenId}`
     : (walletAddress ? `${API_BASE_URL}/metadata-wallet/${walletAddress}` : '');
 
   const mood = monster?.mood || 'Loading';
@@ -370,9 +373,9 @@ function App() {
   const analysisSourceLabel =
     analysisSource === 'blockscout' ? 'Live wallet activity'
       : analysisSource === 'fallback-preset' ? 'Fallback preset'
-      : analysisSource === 'provided-stats' ? 'Provided stats'
-      : analysisSource === 'manual' ? 'Manual demo edits'
-      : 'Preset demo';
+        : analysisSource === 'provided-stats' ? 'Provided stats'
+          : analysisSource === 'manual' ? 'Manual demo edits'
+            : 'Preset demo';
 
   // ─── Render ──────────────────────────────────────────────────────────────────
   const commonProps = {
